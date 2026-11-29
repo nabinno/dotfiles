@@ -75,3 +75,13 @@ flycheck_*.el
 
 # Go workspace file
 go.work
+
+
+
+### Local LLM CLI config (machine state; shared rules and skills live in nabinno/agent-rules)
+/.claude/
+/.claude-*/
+/.codex/
+/.grok/
+/.gemini/
+/.agents/
