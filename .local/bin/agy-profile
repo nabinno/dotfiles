@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  agy-profile NAME [--] [agy arguments...]
+
+Configurations: ~/.gemini-NAME and ~/.config/antigravity-NAME
+(separate from ~/.gemini and ~/.config/antigravity). Each profile keeps its own
+Google account login, conversations, settings and MCP config, e.g. one profile
+per Google Workspace. NAME may contain lowercase letters, digits, - and _.
+agy has no CLAUDE_CONFIG_DIR equivalent, so the profile directories are
+bind-mounted over the default ones with bwrap; HOME is unchanged.
+Use -- before agy arguments to avoid interpreting them as wrapper options.
+AGY_PROFILE_BIN overrides the agy executable (default: agy on PATH).
+AGY_PROFILE_SHARE lists entries of ~/.gemini/config shared with the default
+profile (default: "AGENTS.md GEMINI.md skills").
+EOF
+}
+fail() { printf '%s\n' "$1" >&2; exit 2; }
+
+mode=${1:-}
+case "$mode" in
+  -h|--help) usage; exit 0 ;;
+  "") usage >&2; exit 2 ;;
+esac
+[[ $mode =~ ^[a-z0-9_-]+$ ]] || fail "Invalid profile name: $mode"
+shift
+[[ ${1:-} == -- ]] && shift
+
+command -v bwrap >/dev/null || fail 'bwrap (bubblewrap) is required'
+[[ -z ${AGY_PROFILE:-} || $AGY_PROFILE == "$mode" ]] ||
+  fail "Already inside agy-profile $AGY_PROFILE; nesting another profile is not supported"
+
+# Only the child process changes; aliases and parent-shell exports are untouched.
+for name in ${!AGY_LLM_GATEWAY_@} AGY_ACCOUNT AGY_ADC_AUTH \
+  GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_APPLICATION_CREDENTIALS; do
+  unset "$name"
+done
+export AGY_PROFILE="$mode"
+
+gemini_dir="$HOME/.gemini-$mode"
+config_dir="$HOME/.config/antigravity-$mode"
+mkdir -p -- "$gemini_dir/config" "$config_dir" "$HOME/.gemini" "$HOME/.config/antigravity"
+chmod 700 "$config_dir"
+
+args=(
+  --dev-bind / /
+  --bind "$gemini_dir" "$HOME/.gemini"
+  --bind "$config_dir" "$HOME/.config/antigravity"
+)
+# Bind sources resolve on the host filesystem, so these are the real
+# ~/.gemini/config entries; the profile dir only needs a matching mount point.
+for item in ${AGY_PROFILE_SHARE-AGENTS.md GEMINI.md skills}; do
+  src="$HOME/.gemini/config/$item"
+  [[ -e $src ]] || continue
+  if [[ -d $src ]]; then
+    mkdir -p -- "$gemini_dir/config/$item"
+  elif [[ ! -e $gemini_dir/config/$item ]]; then
+    : >"$gemini_dir/config/$item"
+  fi
+  args+=(--bind "$src" "$src")
+done
+
+# Executing an external command bypasses interactive aliases/functions.
+exec bwrap "${args[@]}" -- "${AGY_PROFILE_BIN:-agy}" "$@"
