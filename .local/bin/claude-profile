@@ -5,9 +5,11 @@ usage() {
   cat <<'EOF'
 Usage:
   claude-profile pro [--] [Claude arguments...]
+  claude-profile enterprise [--] [Claude arguments...]
   claude-profile bedrock --profile NAME --region REGION [--] [Claude arguments...]
 
-Configurations: ~/.claude-pro and ~/.claude-bedrock (separate from ~/.claude).
+Configurations: ~/.claude-pro, ~/.claude-enterprise and ~/.claude-bedrock
+(separate from ~/.claude). pro and enterprise each keep their own claude.ai login.
 Use -- before Claude arguments to avoid interpreting them as wrapper options.
 CLAUDE_PROFILE_BIN overrides the Claude executable (default: claude on PATH).
 CLAUDE_BEDROCK_MODEL and CLAUDE_BEDROCK_SMALL_FAST_MODEL optionally select models.
@@ -18,7 +20,7 @@ fail() { printf '%s\n' "$1" >&2; exit 2; }
 mode=${1:-}
 case "$mode" in
   -h|--help) usage; exit 0 ;;
-  pro|bedrock) shift ;;
+  pro|enterprise|bedrock) shift ;;
   *) usage >&2; exit 2 ;;
 esac
 
