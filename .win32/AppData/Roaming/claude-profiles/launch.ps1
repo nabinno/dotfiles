@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('pro','bedrock')][string]$Mode,
+ [Parameter(Mandatory=$true)][ValidateSet('pro','enterprise','bedrock')][string]$Mode,
  [string]$Profile,
  [string]$Region,
  [Parameter(ValueFromRemainingArguments=$true)][string[]]$ClaudeArgs
@@ -16,5 +16,5 @@ if ($Mode -eq 'bedrock') {
  $env:AWS_DEFAULT_REGION=$Region
  @('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_BEARER_TOKEN_BEDROCK') | ForEach-Object { Remove-Item -LiteralPath ('Env:' + $_) -ErrorAction SilentlyContinue }
 }
-& (Join-Path $env:APPDATA 'npm\claude.cmd') @ClaudeArgs
+& (Join-Path $env:USERPROFILE '.local\bin\claude.exe') @ClaudeArgs
 exit $LASTEXITCODE
