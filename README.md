@@ -108,6 +108,42 @@ alias ccent='$HOME/.local/bin/claude-profile enterprise --'
 The correct variable is `CLAUDE_CONFIG_DIR` (not `CLAUDE_CONFI_DIR`). The launcher
 runs as a separate process and leaves the parent shell environment unchanged.
 
+**WSL Antigravity CLI (one profile per Google Workspace):**
+
+`.local/bin/agy-profile` runs the Antigravity CLI (`agy`) with its own login,
+conversations, settings, and MCP config per profile, in the same style as
+`claude-profile`:
+
+```sh
+./.local/bin/agy-profile work
+./.local/bin/agy-profile work -- -c
+```
+
+agy keeps its state in `~/.gemini` and `~/.config/antigravity` and has no
+`CLAUDE_CONFIG_DIR` equivalent, so the launcher bind-mounts `~/.gemini-NAME` and
+`~/.config/antigravity-NAME` over them with `bwrap` (bubblewrap). `HOME` stays the
+same, so git, ssh, and gh work as usual inside the session; `sudo` does not.
+`AGENTS.md`, `GEMINI.md`, and `skills` under `~/.gemini/config` are shared with
+the default profile; set `AGY_PROFILE_SHARE` to change the list (add
+`hooks.json` to share hooks). It clears inherited Gemini/Google API key and
+gateway overrides in the child process, sets `AGY_PROFILE=NAME`, and refuses to
+start a different profile inside one. `AGY_PROFILE_BIN` can specify an explicit
+executable path. Each profile needs its own sign-in on first launch; nothing
+from `~/.gemini` is copied.
+
+To install just the launcher:
+
+```sh
+install -Dm755 .local/bin/agy-profile "$HOME/.local/bin/agy-profile"
+```
+
+Example `init.zsh` alias wiring (profile names stay local, not tracked here):
+
+```zsh
+export AGY_PROFILE_SHARE="AGENTS.md GEMINI.md skills hooks.json"
+alias agy-work='$HOME/.local/bin/agy-profile work --'
+```
+
 **WSL Networking:**
 
 On WSL, `install.sh` applies `.win32/.wslconfig` to the Windows user profile
