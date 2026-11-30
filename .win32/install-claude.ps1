@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 # Copy only launchers; credentials, settings, and history stay on this machine.
 $files = @(
     'npm\claude-bedrock.cmd',
+    'npm\claude-enterprise.cmd',
     'npm\claude-pro.cmd',
     'claude-profiles\launch.ps1'
 )
