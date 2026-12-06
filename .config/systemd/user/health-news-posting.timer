@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily 10:00 Asia/Tokyo trigger for /health-news-posting
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 Asia/Tokyo
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
