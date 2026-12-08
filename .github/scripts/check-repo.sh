@@ -16,5 +16,14 @@ while IFS= read -r hit; do
   [ -e "$path" ] || note "$loc: bootstrap URL .../master/$path has no matching file"
 done < <(git grep -I -n -o -E 'raw\.github(usercontent)?\.com/nabinno/dotfiles/master/[A-Za-z0-9._/-]+' 2>/dev/null || true)
 
+# Every bash script enables pipefail and nounset, so a failing command in a
+# pipe (e.g. powershell | tr) cannot be masked. zsh rc files are sourced into
+# interactive shells and are skipped by the bash-shebang filter.
+while IFS= read -r f; do
+  head -1 "$f" | grep -q bash || continue
+  grep -Eq '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*u' "$f" && grep -q pipefail "$f" \
+    || note "$f: needs a 'set' line with -u and pipefail"
+done < <(git ls-files '*.sh' '.local/bin/*')
+
 [ "$fail" -eq 0 ] && echo 'repo checks passed'
 exit "$fail"
