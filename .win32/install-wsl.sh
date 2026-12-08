@@ -1,4 +1,5 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 # An explicit destination also allows validation without touching Windows files.
 SOURCE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
