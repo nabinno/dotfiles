@@ -1,33 +1,22 @@
-#!/bin/bash -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Ensure the script stops on error
-# -e: Exit immediately if a command exits with a non-zero status.
-# -u: Treat unset variables as an error when substituting.
-
-# Define color codes for output
 GREEN=$(tput setaf 2)
 RESET=$(tput sgr0)
-
-# Installation directory
 INSTALL_DIR="$HOME/.local/dotfiles"
 
-# Main installation logic
 main() {
-  # Clean up previous installation if it exists
   if [ -d "$INSTALL_DIR" ]; then
     echo "Removing existing dotfiles directory: $INSTALL_DIR"
     rm -rf "$INSTALL_DIR"
   fi
 
-  # Create the installation directory
   echo "Creating installation directory: $INSTALL_DIR"
   mkdir -p "$INSTALL_DIR"
 
-  # Clone the repository
   echo "Cloning dotfiles repository..."
   git clone https://github.com/nabinno/dotfiles.git "$INSTALL_DIR"
 
-  # Copy files to home directory using rsync for more control
   echo "Copying dotfiles to home directory..."
   rsync -av \
     --exclude='.git' \
@@ -45,7 +34,6 @@ main() {
   bash "$INSTALL_DIR/.win32/install-wsl.sh"
   bash "$INSTALL_DIR/.win32/install-pwsh.sh"
 
-  # Display success message
   cat <<EOF
 ${GREEN}
        __      __  _____ __
@@ -58,5 +46,4 @@ ${RESET}
 EOF
 }
 
-# Execute the main function
 main
