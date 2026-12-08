@@ -23,7 +23,7 @@ else
   export DOTFILES_PATH=~/.local/dotfiles
   if [ ! -d $DOTFILES_PATH ]; then
     mkdir -p ~/.local
-    sh -c "$(curl -fsSL https://raw.github.com/nabinno/dotfiles/master/install)"
+    sh -c "$(curl -fsSL https://raw.github.com/nabinno/dotfiles/master/install.sh)"
     wait
   fi
 fi
