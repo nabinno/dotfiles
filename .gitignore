@@ -85,3 +85,9 @@ go.work
 /.grok/
 /.gemini/
 /.agents/
+
+
+
+### Local tool state (machine state, never configuration)
+/cclens.db
+/.takt/
