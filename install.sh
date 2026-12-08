@@ -31,6 +31,7 @@ main() {
   echo "Copying dotfiles to home directory..."
   rsync -av \
     --exclude='.git' \
+    --exclude='.github' \
     --exclude='install.sh' \
     --exclude='README.md' \
     --exclude='LICENSE' \

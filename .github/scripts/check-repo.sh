@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Repo self-checks for nabinno/dotfiles. Run from anywhere inside the repo.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+fail=0
+note() { printf 'FAIL: %s\n' "$1" >&2; fail=1; }
+
+# Every raw bootstrap URL must point to a file that exists in the repo. The
+# install one-liner is copied into README.md, CLAUDE.md, Dockerfile and .zshrc;
+# a drifted path (install vs install.sh) 404s silently.
+while IFS= read -r hit; do
+  [ -n "$hit" ] || continue
+  loc=${hit%%:*}:$(printf '%s' "$hit" | cut -d: -f2)
+  path=${hit##*/master/}
+  [ -e "$path" ] || note "$loc: bootstrap URL .../master/$path has no matching file"
+done < <(git grep -I -n -o -E 'raw\.github(usercontent)?\.com/nabinno/dotfiles/master/[A-Za-z0-9._/-]+' 2>/dev/null || true)
+
+[ "$fail" -eq 0 ] && echo 'repo checks passed'
+exit "$fail"
