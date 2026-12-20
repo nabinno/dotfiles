@@ -144,6 +144,31 @@ export AGY_PROFILE_SHARE="AGENTS.md GEMINI.md skills hooks.json"
 alias agy-work='$HOME/.local/bin/agy-profile work --'
 ```
 
+**WSL Grok CLI and Cursor Agent profiles:**
+
+`.local/bin/grok-profile` has two kinds of profile. `team` starts Cursor Agent
+(`agent`) with its own sign-in, and keeps its config and data in `~/.grok-team`.
+Any other NAME (e.g. `x`) runs the Grok CLI (`grok`) with `~/.grok-NAME` as
+`GROK_HOME`, so each profile has its own sign-in, sessions, and memory. The bare
+`grok` keeps using `~/.grok`.
+
+```sh
+./.local/bin/grok-profile list
+./.local/bin/grok-profile x -- -p hello
+./.local/bin/grok-profile team status
+```
+
+Each profile needs its own sign-in (`grok-profile NAME login`, or
+`grok-profile team login` for Cursor Agent). API keys and location overrides from
+the caller's shell are cleared for the child process. `GROK_PROFILE_BIN` and
+`GROK_PROFILE_CURSOR_BIN` can specify explicit executables.
+
+To install just the launcher:
+
+```sh
+install -Dm755 .local/bin/grok-profile "$HOME/.local/bin/grok-profile"
+```
+
 **WSL Networking:**
 
 On WSL, `install.sh` applies `.win32/.wslconfig` to the Windows user profile
