@@ -65,7 +65,7 @@ credentials and selects the supplied AWS profile and region. Additional Claude
 arguments are forwarded by `launch.ps1`. Credentials, profile settings, and
 session history are not included in this repository.
 
-**WSL Claude Code (Pro / Enterprise / Bedrock):**
+**WSL Claude Code (Pro / Enterprise / Bedrock / Together):**
 
 `.local/bin/claude-profile` is a standalone Bash launcher for use before wiring
 up aliases in `~/.zsh.d/init.zsh`. Run it directly from the checkout:
@@ -74,18 +74,28 @@ up aliases in `~/.zsh.d/init.zsh`. Run it directly from the checkout:
 ./.local/bin/claude-profile pro
 ./.local/bin/claude-profile enterprise
 ./.local/bin/claude-profile bedrock --profile InfrastructureLLM --region ap-northeast-1
+./.local/bin/claude-profile together
+./.local/bin/claude-profile together --model MiniMaxAI/MiniMax-M3.1-Flash --base-url https://api.together.ai
 ./.local/bin/claude-profile pro -- --resume
 ```
 
 It runs the WSL `claude` executable on `PATH`, forwarding arguments and its exit
 status. `CLAUDE_PROFILE_BIN` can specify an explicit executable path. It clears
 inherited Anthropic/provider overrides and uses `~/.claude-pro`,
-`~/.claude-enterprise`, or `~/.claude-bedrock` as `CLAUDE_CONFIG_DIR`. Pro and
-Enterprise each need their own login;
+`~/.claude-enterprise`, `~/.claude-bedrock`, or `~/.claude-together` as
+`CLAUDE_CONFIG_DIR`. Pro and Enterprise each need their own login;
 existing `~/.claude` settings and sessions are not copied. Bedrock requires an
 explicit AWS profile and region, and clears direct AWS credentials in the child
 process. Optional `CLAUDE_BEDROCK_MODEL` and `CLAUDE_BEDROCK_SMALL_FAST_MODEL`
 set Bedrock model overrides after clearing inherited variables.
+
+Together mode uses Together AI's Anthropic-compatible Messages API endpoint
+(`https://api.together.ai` by default, or `https://us-api.together.ai` via
+`--base-url` / `CLAUDE_TOGETHER_BASE_URL`) and defaults to
+`MiniMaxAI/MiniMax-M3.1-Flash`. Provide an API key via `TOGETHER_API_KEY` or
+store it locally in `~/.claude-together/api-key` (`chmod 600`, not tracked).
+Optional `CLAUDE_TOGETHER_MODEL` and `CLAUDE_TOGETHER_SMALL_FAST_MODEL` override
+the default model.
 
 To pin Enterprise to one organization, put `forceLoginMethod: "claudeai"` and
 `forceLoginOrgUUID` in that profile's `settings.json` (`~/.claude-enterprise` or
@@ -103,6 +113,7 @@ Future `init.zsh` alias wiring (not applied automatically):
 alias claude='$HOME/.local/bin/claude-profile bedrock --profile InfrastructureLLM --region ap-northeast-1 --'
 alias ccpro='$HOME/.local/bin/claude-profile pro --'
 alias ccent='$HOME/.local/bin/claude-profile enterprise --'
+alias cctog='$HOME/.local/bin/claude-profile together --'
 ```
 
 The correct variable is `CLAUDE_CONFIG_DIR` (not `CLAUDE_CONFI_DIR`). The launcher
