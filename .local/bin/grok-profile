@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  grok-profile NAME [--] [arguments...]
+  grok-profile list
+
+Profiles:
+  team  Runs Cursor Agent (agent), which keeps its own sign-in:
+        grok-profile team login / status. Its config and data live in
+        ~/.grok-team (CURSOR_CONFIG_DIR / CURSOR_DATA_DIR).
+  x     Runs Grok CLI (grok) with its own home, ~/.grok-x
+        (GROK_HOME), so each profile has its own sign-in, sessions and memory.
+  NAME  Any other name runs grok with ~/.grok-NAME the same way (e.g. enterprise).
+Any subcommand works after NAME, e.g. grok-profile x login --device-auth.
+The bare `grok` keeps using ~/.grok. Rules and skills live outside the profile
+home (~/.claude, ~/.agents) and are shared by every profile.
+NAME may contain lowercase letters, digits, - and _; "list" is reserved.
+A -- right after NAME is dropped. GROK_PROFILE_BIN overrides the grok executable
+(default: grok on PATH); GROK_PROFILE_CURSOR_BIN overrides the Cursor Agent
+executable (default: agent on PATH).
+EOF
+}
+fail() { printf '%s\n' "$1" >&2; exit 2; }
+
+# Profile names become directory suffixes, so keep them to a safe charset.
+valid_name() {
+  [[ $1 =~ ^[a-z0-9_-]+$ && $1 != list ]] || fail "Invalid profile name: $1"
+}
+
+bin=${GROK_PROFILE_BIN:-grok}
+cursor_bin=${GROK_PROFILE_CURSOR_BIN:-agent}
+# Cursor Agent keeps its config and data in the team home, as xAI profiles keep theirs in ~/.grok-NAME.
+team_home="$HOME/.grok-team"
+
+# First line of `agent status`, so list shows the Cursor sign-in as Cursor reports it.
+cursor_status() {
+  local line
+  line=$(CURSOR_CONFIG_DIR="$team_home" CURSOR_DATA_DIR="$team_home" timeout 20 "$cursor_bin" status 2>&1 | head -n 1) || true
+  printf '%s\n' "${line:-no output from $cursor_bin status (is Cursor Agent installed?)}"
+}
+
+mode=${1:-}
+case "$mode" in
+  -h|--help) usage; exit 0 ;;
+  "") usage >&2; exit 2 ;;
+  list)
+    printf 'team\t%s\n' "$(cursor_status)"
+    shopt -s nullglob
+    found=0
+    for dir in "$HOME"/.grok-*/; do
+      dir=${dir%/}
+      name=${dir##*/.grok-}
+      [[ $name =~ ^[a-z0-9_-]+$ && $name != list && $name != team ]] || continue
+      # A signed-out profile keeps an empty JSON object, which is not a sign-in.
+      if [[ -s $dir/auth.json && $(tr -d '[:space:]' <"$dir/auth.json") != '{}' ]]; then
+        status='credentials saved'
+      else
+        status='not signed in'
+      fi
+      printf '%s\t%s\n' "$name" "$status"
+      found=1
+    done
+    (( found )) || printf 'No xAI profiles yet (grok-profile NAME login)\n'
+    exit 0 ;;
+esac
+
+valid_name "$mode"
+shift
+[[ ${1:-} == -- ]] && shift
+
+# Team runs Cursor Agent with its own sign-in. API keys in the caller's shell
+# would override that sign-in, so they are removed for this child process only.
+if [[ $mode == team ]]; then
+  unset CURSOR_API_KEY CURSOR_API_KEY_FILE GROK_BUILD_API_KEY GROK_HOME
+  (umask 077 && mkdir -p -- "$team_home")
+  # The team home replaces any caller location, so it cannot drift from the profile.
+  export CURSOR_CONFIG_DIR="$team_home" CURSOR_DATA_DIR="$team_home"
+  # Executing an external command bypasses interactive aliases/functions.
+  exec "$cursor_bin" "$@"
+fi
+
+home_dir="$HOME/.grok-$mode"
+
+# Only the child process changes. A key or location override from the caller's
+# shell would bypass this profile's sign-in, so they are removed here.
+for name in "${!XAI_@}" GROK_CODE_XAI_API_KEY GROK_DEPLOYMENT_KEY \
+  GROK_AUTH_PROVIDER_COMMAND GROK_AUTH_PATH GROK_CONFIG_PATH; do
+  unset "$name"
+done
+(umask 077 && mkdir -p -- "$home_dir")
+export GROK_HOME="$home_dir" GROK_PROFILE="$mode"
+
+# Executing an external command bypasses interactive aliases/functions.
+exec "$bin" "$@"
