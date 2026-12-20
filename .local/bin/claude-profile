@@ -7,12 +7,17 @@ Usage:
   claude-profile pro [--] [Claude arguments...]
   claude-profile enterprise [--] [Claude arguments...]
   claude-profile bedrock --profile NAME --region REGION [--] [Claude arguments...]
+  claude-profile together [--model MODEL] [--base-url URL] [--] [Claude arguments...]
 
-Configurations: ~/.claude-pro, ~/.claude-enterprise and ~/.claude-bedrock
+Configurations: ~/.claude-pro, ~/.claude-enterprise, ~/.claude-bedrock, and ~/.claude-together
 (separate from ~/.claude). pro and enterprise each keep their own claude.ai login.
 Use -- before Claude arguments to avoid interpreting them as wrapper options.
 CLAUDE_PROFILE_BIN overrides the Claude executable (default: claude on PATH).
 CLAUDE_BEDROCK_MODEL and CLAUDE_BEDROCK_SMALL_FAST_MODEL optionally select models.
+Together mode reads TOGETHER_API_KEY or ~/.claude-together/api-key and defaults to
+MiniMaxAI/MiniMax-M3.1-Flash at https://api.together.ai (override with --model,
+--base-url, CLAUDE_TOGETHER_MODEL, CLAUDE_TOGETHER_SMALL_FAST_MODEL, or
+CLAUDE_TOGETHER_BASE_URL).
 EOF
 }
 fail() { printf '%s\n' "$1" >&2; exit 2; }
@@ -20,11 +25,11 @@ fail() { printf '%s\n' "$1" >&2; exit 2; }
 mode=${1:-}
 case "$mode" in
   -h|--help) usage; exit 0 ;;
-  pro|enterprise|bedrock) shift ;;
+  pro|enterprise|bedrock|together) shift ;;
   *) usage >&2; exit 2 ;;
 esac
 
-profile= region=
+profile= region= model= base_url=
 if [[ $mode == bedrock ]]; then
   while (( $# )); do
     case "$1" in
@@ -40,6 +45,20 @@ if [[ $mode == bedrock ]]; then
     esac
   done
   [[ -n $profile && -n $region ]] || fail 'Bedrock requires --profile NAME --region REGION'
+elif [[ $mode == together ]]; then
+  while (( $# )); do
+    case "$1" in
+      --model|--base-url)
+        (( $# >= 2 )) && [[ -n $2 && $2 != -* ]] || fail "$1 requires a value"
+        case "$1" in
+          --model) model=$2 ;;
+          --base-url) base_url=$2 ;;
+        esac
+        shift 2 ;;
+      --) shift; break ;;
+      *) break ;;
+    esac
+  done
 elif [[ ${1:-} == -- ]]; then
   shift
 fi
@@ -47,7 +66,8 @@ fi
 # Only the child process changes; aliases and parent-shell exports are untouched.
 for name in ${!ANTHROPIC_@} ${!CLAUDE_CODE_USE_@} \
   CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR \
-  CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR CLAUDE_CODE_MODEL; do
+  CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR CLAUDE_CODE_MODEL \
+  CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC; do
   unset "$name"
 done
 export CLAUDE_CONFIG_DIR="$HOME/.claude-$mode"
@@ -65,6 +85,35 @@ case "$mode" in
     if [[ -n ${CLAUDE_BEDROCK_SMALL_FAST_MODEL:-} ]]; then
       export ANTHROPIC_SMALL_FAST_MODEL="$CLAUDE_BEDROCK_SMALL_FAST_MODEL"
     fi
+    ;;
+  together)
+    model=${model:-${CLAUDE_TOGETHER_MODEL:-MiniMaxAI/MiniMax-M3.1-Flash}}
+    small_model=${CLAUDE_TOGETHER_SMALL_FAST_MODEL:-$model}
+    base_url=${base_url:-${CLAUDE_TOGETHER_BASE_URL:-https://api.together.ai}}
+    base_url=${base_url%/}
+    api_key=${TOGETHER_API_KEY:-}
+    if [[ -z $api_key && -r "$CLAUDE_CONFIG_DIR/api-key" ]]; then
+      while IFS= read -r line || [[ -n $line ]]; do
+        line=${line%$'\r'}
+        line=${line#"${line%%[![:space:]]*}"}
+        line=${line%"${line##*[![:space:]]}"}
+        if [[ -n $line ]]; then
+          api_key=$line
+          break
+        fi
+      done < "$CLAUDE_CONFIG_DIR/api-key"
+    fi
+    [[ -n $api_key ]] || fail "Together requires TOGETHER_API_KEY or $CLAUDE_CONFIG_DIR/api-key"
+    export ANTHROPIC_BASE_URL="$base_url"
+    export ANTHROPIC_AUTH_TOKEN="$api_key"
+    export ANTHROPIC_API_KEY=""
+    export ANTHROPIC_MODEL="$model"
+    export ANTHROPIC_SMALL_FAST_MODEL="$small_model"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="$model"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="$small_model"
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="$model"
+    export CLAUDE_CODE_SUBAGENT_MODEL="$model"
+    export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
     ;;
 esac
 
