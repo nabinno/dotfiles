@@ -25,5 +25,8 @@ while IFS= read -r f; do
     || note "$f: needs a 'set' line with -u and pipefail"
 done < <(git ls-files '*.sh' '.local/bin/*')
 
+# The grok-profile stub tests run without any sign-in or network access.
+.github/scripts/test-grok-profile.sh || note '.github/scripts/test-grok-profile.sh failed'
+
 [ "$fail" -eq 0 ] && echo 'repo checks passed'
 exit "$fail"
