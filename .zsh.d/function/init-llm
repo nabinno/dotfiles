@@ -25,6 +25,68 @@ get-claude() {
 }
 if ! type -p claude >/dev/null; then get-claude; fi
 
+alias ccp='claude-profile pro'
+
+_CCT_PORT=4000
+_CCT_PID_FILE=/tmp/litellm-cct.pid
+_CCT_LOG_FILE=/tmp/litellm-cct.log
+
+_cct_gen_config() {
+  local token
+  token=$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.claude/.credentials.json')))['claudeAiOauth']['accessToken'])" 2>/dev/null)
+  if [[ -z $token ]]; then
+    echo "cct-start: failed to read Claude Pro OAuth token" >&2
+    return 1
+  fi
+  sed "s|__CLAUDE_PRO_BEARER__|Bearer ${token}|g" \
+    ~/.claude-together/litellm_config.yaml > /tmp/litellm-cct-runtime.yaml
+}
+
+cct-start() {
+  if [[ -f $_CCT_PID_FILE ]] && kill -0 "$(cat $_CCT_PID_FILE)" 2>/dev/null; then
+    echo "litellm already running (pid $(cat $_CCT_PID_FILE))"
+    return 0
+  fi
+  _cct_gen_config || return 1
+  TOGETHER_API_KEY=$(cat ~/.claude-together/api-key 2>/dev/null) \
+  litellm --config /tmp/litellm-cct-runtime.yaml \
+          --port $_CCT_PORT \
+          --host 127.0.0.1 \
+          > $_CCT_LOG_FILE 2>&1 &
+  echo $! > $_CCT_PID_FILE
+  local i=0
+  while (( i < 20 )); do
+    curl -sf -H "Authorization: Bearer sk-local-cct" http://127.0.0.1:$_CCT_PORT/health > /dev/null 2>&1 && break
+    sleep 0.5
+    (( i++ ))
+  done
+  if curl -sf -H "Authorization: Bearer sk-local-cct" http://127.0.0.1:$_CCT_PORT/health > /dev/null 2>&1; then
+    echo "litellm started (pid $(cat $_CCT_PID_FILE))"
+  else
+    echo "litellm failed to start — see $_CCT_LOG_FILE" >&2
+    rm -f $_CCT_PID_FILE
+    return 1
+  fi
+}
+
+cct-stop() {
+  if [[ -f $_CCT_PID_FILE ]]; then
+    kill "$(cat $_CCT_PID_FILE)" 2>/dev/null && echo "litellm stopped"
+    rm -f $_CCT_PID_FILE
+  else
+    echo "litellm not running"
+  fi
+}
+
+cct() {
+  if ! [[ -f $_CCT_PID_FILE ]] || ! kill -0 "$(cat $_CCT_PID_FILE)" 2>/dev/null; then
+    cct-start || return 1
+  fi
+  CLAUDE_TOGETHER_BASE_URL=http://127.0.0.1:$_CCT_PORT \
+  TOGETHER_API_KEY=sk-local-cct \
+  claude-profile together "$@"
+}
+
 set-claude-mcp-atlassian() {
   claude mcp add atlassian \
     --scope project \
