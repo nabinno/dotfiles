@@ -68,7 +68,7 @@ session history are not included in this repository.
 **WSL Claude Code (Pro / Enterprise / Bedrock / Together):**
 
 `.local/bin/claude-profile` is a standalone Bash launcher for use before wiring
-up aliases in `~/.zsh.d/init.zsh`. Run it directly from the checkout:
+up the aliases described below. Run it directly from the checkout:
 
 ```sh
 ./.local/bin/claude-profile pro
@@ -107,12 +107,17 @@ To install just the launcher:
 install -Dm755 .local/bin/claude-profile "$HOME/.local/bin/claude-profile"
 ```
 
-Future `init.zsh` alias wiring (not applied automatically):
+The Claude launcher aliases (`claude`, `ccb`, `ccbm`, `ccmanager`, `ccpro`, `ccent`, `cce`, `ccp`) and the `grok-*` wrappers are defined in `.zsh.d/function/init-llm`. The AWS profile names are not stored in this repository, so set them in your private `~/.zsh.d/init.zsh`. Without `CLAUDE_BEDROCK_PROFILE`, the Bedrock launchers stop with `--profile requires a value`.
 
 ```zsh
-alias claude='$HOME/.local/bin/claude-profile bedrock --profile your-aws-profile --region ap-northeast-1 --'
-alias ccpro='$HOME/.local/bin/claude-profile pro --'
-alias ccent='$HOME/.local/bin/claude-profile enterprise --'
+export CLAUDE_BEDROCK_PROFILE=your-aws-profile              # claude, ccb, ccmanager
+export CLAUDE_BEDROCK_MINIMAX_PROFILE=your-minimax-profile  # ccbm only
+export CLAUDE_BEDROCK_REGION=ap-northeast-1                 # optional; this is the default
+```
+
+Other modes can be wired the same way in `init.zsh`:
+
+```zsh
 alias cctog='$HOME/.local/bin/claude-profile together --'
 ```
 
