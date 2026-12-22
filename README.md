@@ -112,8 +112,20 @@ The Claude launcher aliases (`claude`, `ccb`, `ccbm`, `ccmanager`, `ccpro`, `cce
 ```zsh
 export CLAUDE_BEDROCK_PROFILE=your-aws-profile              # claude, ccb, ccmanager
 export CLAUDE_BEDROCK_MINIMAX_PROFILE=your-minimax-profile  # ccbm only
+CLAUDE_BEDROCK_MINIMAX_MASTER_KEY=your-local-key            # ccbm only; plain variable, not exported
 export CLAUDE_BEDROCK_REGION=ap-northeast-1                 # optional; this is the default
 ```
+
+The local MiniMax gateway (`ccbm`) reads its config from `~/.config/litellm-minimax/`. The tracked gateway files live in `.config/litellm-minimax/`; link them once:
+
+```zsh
+mkdir -p ~/.config/litellm-minimax
+for f in config.yaml minimax_japanese_guard.py; do
+  ln -sfn "$DOTFILES_PATH/.config/litellm-minimax/$f" ~/.config/litellm-minimax/$f
+done
+```
+
+`install.sh` skips that directory so the links survive. The master key is not in the repository: `ccbm` reads `CLAUDE_BEDROCK_MINIMAX_MASTER_KEY` from your private `init.zsh`.
 
 Other modes can be wired the same way in `init.zsh`:
 
