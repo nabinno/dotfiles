@@ -1,0 +1,39 @@
+# Local LiteLLM gateway: Anthropic Messages API (Claude Code) -> Amazon Bedrock MiniMax M2.5 (Tokyo, Converse).
+# Listens on 127.0.0.1 only. Auth to AWS: profile from $CLAUDE_BEDROCK_MINIMAX_PROFILE (SigV4).
+# Master key from $LITELLM_MASTER_KEY (set by ccbm from init.zsh).
+model_list:
+  # 既存のMiniMax設定はそのまま
+  - model_name: minimax
+    litellm_params:
+      model: bedrock/converse/minimax.minimax-m2.5
+      aws_profile_name: os.environ/CLAUDE_BEDROCK_MINIMAX_PROFILE
+      aws_region_name: ap-northeast-1
+
+  # Claude CodeのAuto Mode用 Classifier（日本リージョンの推論プロファイル）
+  - model_name: classifier
+    litellm_params:
+      model: bedrock/jp.anthropic.claude-sonnet-5-5
+      timeout: 15
+      aws_profile_name: os.environ/CLAUDE_BEDROCK_MINIMAX_PROFILE
+      aws_region_name: ap-northeast-1
+
+  # minimax が画像ブロック非対応(400)などで失敗したときのフォールバック先
+  - model_name: haiku-fallback
+    litellm_params:
+      model: bedrock/jp.anthropic.claude-haiku-5-5
+      reasoning_effort: xhigh
+      aws_profile_name: os.environ/CLAUDE_BEDROCK_MINIMAX_PROFILE
+      aws_region_name: ap-northeast-1
+
+router_settings:
+  fallbacks:
+    - minimax: ["haiku-fallback"]
+
+litellm_settings:
+  drop_params: true
+  telemetry: false
+  # MiniMax の入出力を日本語に揃える（minimax_japanese_guard.py。対象は model 名に minimax を含むもの）
+  callbacks: ["minimax_japanese_guard.minimax_ja_guard"]
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  safeguards_classifier_model: classifier

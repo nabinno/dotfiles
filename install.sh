@@ -21,6 +21,7 @@ main() {
   rsync -av \
     --exclude='.git' \
     --exclude='.github' \
+    --exclude='.config/litellm-minimax/' \
     --exclude='install.sh' \
     --exclude='README.md' \
     --exclude='LICENSE' \
