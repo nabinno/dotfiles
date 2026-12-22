@@ -91,3 +91,8 @@ go.work
 ### Local tool state (machine state, never configuration)
 /cclens.db
 /.takt/
+
+# LiteLLM gateway (ccbm): the master key lives in init.zsh; keep local artifacts out
+.config/litellm-minimax/master.key
+.config/litellm-minimax/*.bak*
+.config/litellm-minimax/__pycache__/
