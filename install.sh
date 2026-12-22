@@ -21,6 +21,7 @@ main() {
   rsync -av \
     --exclude='.git' \
     --exclude='.github' \
+    --exclude='.config/herdr/' \
     --exclude='.config/litellm-minimax/' \
     --exclude='install.sh' \
     --exclude='README.md' \
@@ -30,6 +31,13 @@ main() {
     --exclude='go.sum' \
     --exclude='Dockerfile' \
     "$INSTALL_DIR/" "$HOME/"
+
+  # herdr and litellm-minimax keep runtime files (sockets, logs) next to the
+  # tracked ones, so symlink only the tracked files instead of copying.
+  for f in .config/herdr/config.toml .config/litellm-minimax/*; do
+    mkdir -p "$HOME/$(dirname "$f")"
+    ln -sfn "$INSTALL_DIR/$f" "$HOME/$f"
+  done
 
   # WSL networking and the PowerShell profile live in the Windows user profile, not Linux $HOME.
   bash "$INSTALL_DIR/.win32/install-wsl.sh"
