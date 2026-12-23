@@ -23,6 +23,7 @@ main() {
     --exclude='.github' \
     --exclude='.config/herdr/' \
     --exclude='.config/litellm-minimax/' \
+    --exclude='.config/litellm-together/' \
     --exclude='install.sh' \
     --exclude='README.md' \
     --exclude='LICENSE' \
@@ -32,9 +33,9 @@ main() {
     --exclude='Dockerfile' \
     "$INSTALL_DIR/" "$HOME/"
 
-  # herdr and litellm-minimax keep runtime files (sockets, logs) next to the
+  # These tools keep runtime files (sockets, logs) next to the
   # tracked ones, so symlink only the tracked files instead of copying.
-  for f in .config/herdr/config.toml .config/litellm-minimax/*; do
+  for f in .config/herdr/config.toml .config/litellm-minimax/* .config/litellm-together/config.yaml; do
     mkdir -p "$HOME/$(dirname "$f")"
     ln -sfn "$INSTALL_DIR/$f" "$HOME/$f"
   done

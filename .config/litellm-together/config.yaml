@@ -1,0 +1,20 @@
+# Claude Code -> LiteLLM -> Together AI MiniMax.
+# The separate classifier deployment supplies Claude Code auto-mode verdicts.
+model_list:
+  - model_name: MiniMaxAI/MiniMax-M3.1-Flash
+    litellm_params:
+      model: together_ai/MiniMaxAI/MiniMax-M3.1-Flash
+      api_key: os.environ/TOGETHER_API_KEY
+
+  - model_name: minimax-classifier
+    litellm_params:
+      model: together_ai/MiniMaxAI/MiniMax-M3.1-Flash
+      api_key: os.environ/TOGETHER_API_KEY
+      timeout: 15
+
+litellm_settings:
+  telemetry: false
+
+general_settings:
+  master_key: sk-local-cct
+  safeguards_classifier_model: minimax-classifier
