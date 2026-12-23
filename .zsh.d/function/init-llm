@@ -27,34 +27,29 @@ if ! type -p claude >/dev/null; then get-claude; fi
 
 alias ccp='claude-profile pro'
 
-_CCT_PORT=4000
-_CCT_PID_FILE=/tmp/litellm-cct.pid
-_CCT_LOG_FILE=/tmp/litellm-cct.log
-
-_cct_gen_config() {
-  local token
-  token=$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.claude/.credentials.json')))['claudeAiOauth']['accessToken'])" 2>/dev/null)
-  if [[ -z $token ]]; then
-    echo "cct-start: failed to read Claude Pro OAuth token" >&2
-    return 1
-  fi
-  sed "s|__CLAUDE_PRO_BEARER__|Bearer ${token}|g" \
-    ~/.claude-together/litellm_config.yaml > /tmp/litellm-cct-runtime.yaml
-}
+_CCT_PORT=4002
+_CCT_STATE_DIR=$HOME/.local/state/litellm-cct
+_CCT_PID_FILE=$_CCT_STATE_DIR/pid
+_CCT_CONFIG=$HOME/.config/litellm-together/config.yaml
+_CCT_LOG_FILE=$_CCT_STATE_DIR/proxy.log
 
 cct-start() {
+  local api_key=${TOGETHER_API_KEY:-} i=0
   if [[ -f $_CCT_PID_FILE ]] && kill -0 "$(cat $_CCT_PID_FILE)" 2>/dev/null; then
     echo "litellm already running (pid $(cat $_CCT_PID_FILE))"
     return 0
   fi
-  _cct_gen_config || return 1
-  TOGETHER_API_KEY=$(cat ~/.claude-together/api-key 2>/dev/null) \
-  litellm --config /tmp/litellm-cct-runtime.yaml \
+  [[ -r $_CCT_CONFIG ]] || { echo "cct-start: missing $_CCT_CONFIG" >&2; return 1; }
+  [[ -n $api_key ]] || api_key=$(<"$HOME/.claude-together/api-key")
+  [[ -n $api_key ]] || { echo "cct-start: set TOGETHER_API_KEY or ~/.claude-together/api-key" >&2; return 1; }
+  mkdir -p -m 700 -- "$_CCT_STATE_DIR" || return 1
+  chmod 700 -- "$_CCT_STATE_DIR" || return 1
+  touch -- "$_CCT_LOG_FILE" && chmod 600 -- "$_CCT_LOG_FILE" || return 1
+  TOGETHER_API_KEY="$api_key" litellm --config "$_CCT_CONFIG" \
           --port $_CCT_PORT \
           --host 127.0.0.1 \
           > $_CCT_LOG_FILE 2>&1 &
   echo $! > $_CCT_PID_FILE
-  local i=0
   while (( i < 20 )); do
     curl -sf -H "Authorization: Bearer sk-local-cct" http://127.0.0.1:$_CCT_PORT/health > /dev/null 2>&1 && break
     sleep 0.5
@@ -234,7 +229,7 @@ ccb() {
 alias cce='ANTHROPIC_MODEL=claude-sonnet-5-5 $HOME/.local/bin/claude-profile enterprise --'
 
 # ccbm: Claude Code on Bedrock MiniMax M2.5 via a local LiteLLM gateway (127.0.0.1:4001).
-# Port 4001, not 4000: cct (above) uses 4000, and a shared port would hand one tool the other's gateway.
+# Port 4001, not 4002: cct (above) uses 4002, and a shared port would hand one tool the other's gateway.
 # Claude Code -> local gateway -> Bedrock (profile: $CLAUDE_BEDROCK_MINIMAX_PROFILE).
 # Config files: ~/.config/litellm-minimax (symlinks into .config/litellm-minimax); master key from $CLAUDE_BEDROCK_MINIMAX_MASTER_KEY.
 # Separate config dir (~/.claude-bedrock-minimax; skills/rules are symlinks to ~/.claude-bedrock).

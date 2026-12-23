@@ -127,6 +127,21 @@ done
 
 `install.sh` skips that directory so the links survive. The master key is not in the repository: `ccbm` reads `CLAUDE_BEDROCK_MINIMAX_MASTER_KEY` from your private `init.zsh`.
 
+The Together AI gateway (`cct`) uses `.config/litellm-together/config.yaml`.
+`install.sh` links it automatically. For an existing installation, link it once
+and keep the Together API key in `~/.claude-together/api-key` or
+`TOGETHER_API_KEY`:
+
+```zsh
+mkdir -p ~/.config/litellm-together
+ln -sfn "$DOTFILES_PATH/.config/litellm-together/config.yaml" ~/.config/litellm-together/config.yaml
+```
+
+LiteLLM uses a second MiniMax deployment as the auto mode classifier. Start
+`cct --permission-mode auto`, run a tool call, then check that `/status` shows
+`Auto mode server: Enabled`. The classifier receives conversation context and
+adds one model call for each response containing tool calls.
+
 Other modes can be wired the same way in `init.zsh`:
 
 ```zsh
